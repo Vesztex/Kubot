@@ -1,0 +1,16 @@
+services:
+  kubot:
+    build: .
+    container_name: kubot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      CONSOLE_HOST: "0.0.0.0"
+    ports:
+      - "127.0.0.1:${CONSOLE_PORT:-8080}:8080"
+    volumes:
+      - kubot_data:/data
+
+volumes:
+  kubot_data:

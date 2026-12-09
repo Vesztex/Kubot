@@ -107,6 +107,8 @@ Kubot/
 ├── tests/                  # 核心模組單元與整合測試
 ├── preflight.py            # 上線前環境設定驗證腳本
 ├── Dockerfile              # 多階段 Console 建置 ＋ 輕量 Python 3.12 容器
+├── docker-compose.yml      # 單指令 Docker Compose 部署與 /data 持久化掛載
+├── CHANGELOG.md            # 版本更新紀錄（v0.1.0 起）
 └── .env.example            # 環境變數設定範本
 ```
 
@@ -164,6 +166,17 @@ python -m kubot
 
 [Dockerfile](Dockerfile) 會自動於第一階段編譯 React Console，第二階段僅安裝鎖定 Python 依賴與 `libmagic1`，並以非 root UID `10001` 啟動 `python -m kubot`：
 
+**Docker Compose（自託管推薦）：**
+
+```bash
+cp .env.example .env   # 填入 DISCORD_BOT_TOKEN、ALLOWED_GUILD_IDS、ALLOWED_USER_IDS、模型金鑰與 CONSOLE_PASSWORD
+docker compose up -d --build
+```
+
+[docker-compose.yml](docker-compose.yml) 會自動建立並掛載 `kubot_data` 持久化磁碟至 `/data`，且預設僅將 Web Console 綁定於本機 `127.0.0.1:8080`。
+
+**Railway 部署：**
+
 1. 於 Railway 直接以本 Repo 部署（[railway.json](railway.json) 已指定 `Dockerfile`）。
 2. 掛載持久化 Volume 至 `/data`（保存 `memory.sqlite3` 與 `kubot_config.json`）。
 3. 設定 `CONSOLE_ENABLED=true` 與 `CONSOLE_PASSWORD`（容器預設綁定 `0.0.0.0`）。
@@ -199,5 +212,5 @@ npm --prefix console/web run build
 ## 相關文件與授權
 
 - [產品概覽靜態頁](https://vesztex.github.io/Kubot/zh-tw/) · [llms.txt](https://vesztex.github.io/Kubot/llms.txt) · [llms-full.txt](https://vesztex.github.io/Kubot/llms-full.txt)
-- [Google Gemini 接入說明](docs/gemini-integration.md)
+- [Google Gemini 接入說明](docs/gemini-integration.md) · [版本紀錄 (CHANGELOG)](CHANGELOG.md)
 - [安全規範](SECURITY.md) · [貢獻指南](CONTRIBUTING.md) · [MIT License](LICENSE)

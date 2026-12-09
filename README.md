@@ -108,6 +108,8 @@ Kubot/
 ├── tests/                  # Focused pytest suite for all retained core modules
 ├── preflight.py            # Production environment validation script
 ├── Dockerfile              # Multi-stage Console build + slim Python 3.12 runtime
+├── docker-compose.yml      # Single-command Docker Compose setup with /data volume
+├── CHANGELOG.md            # Release notes starting at v0.1.0
 └── .env.example            # Clean environment variable template
 ```
 
@@ -190,6 +192,17 @@ Open `http://127.0.0.1:8080` and sign in with `CONSOLE_PASSWORD`.
 
 The multi-stage [Dockerfile](Dockerfile) automatically compiles `console/web/` in Stage 1, installs locked Python packages + `libmagic1`, and runs `python -m kubot` as non-root UID `10001`.
 
+**Docker Compose (Recommended for Self-Hosting):**
+
+```bash
+cp .env.example .env   # Fill in DISCORD_BOT_TOKEN, ALLOWED_GUILD_IDS, ALLOWED_USER_IDS, model key, CONSOLE_PASSWORD
+docker compose up -d --build
+```
+
+The included [docker-compose.yml](docker-compose.yml) mounts a persistent `kubot_data` volume at `/data` and binds the Web Console safely to `127.0.0.1:8080`.
+
+**Railway:**
+
 1. Deploy directly from GitHub on Railway ([railway.json](railway.json) uses `Dockerfile`).
 2. Mount a persistent volume at `/data` (stores `memory.sqlite3` and `kubot_config.json`).
 3. Set `CONSOLE_ENABLED=true` and a strong `CONSOLE_PASSWORD` (`CONSOLE_HOST=0.0.0.0` is preconfigured in the image).
@@ -231,5 +244,5 @@ npm --prefix console/web run build
 ## Documentation, Security & Contributing
 
 - [Live Overview Site](https://vesztex.github.io/Kubot/) · [llms.txt](https://vesztex.github.io/Kubot/llms.txt) · [llms-full.txt](https://vesztex.github.io/Kubot/llms-full.txt)
-- [Google Gemini Integration Guide](docs/gemini-integration.md)
+- [Google Gemini Integration Guide](docs/gemini-integration.md) · [Changelog](CHANGELOG.md)
 - [Security Policy](SECURITY.md) · [Contributing Guide](CONTRIBUTING.md) · [MIT License](LICENSE)
