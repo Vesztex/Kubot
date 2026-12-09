@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KuBot — Lightweight Self-Hosted Discord AI Companion with Group-Chat Pacing &amp; 3-Layer Memory</title>
+  <meta name="description" content="KuBot is a lightweight, MIT-licensed self-hosted Discord AI friend featuring a rolling-buffer Group-Chat Pacing Engine, Shadow Mode, single-SQLite 3-layer memory, multimodal PDF/image support, OpenRouter &amp; Google Gemini routing, and a 3-page React 19 Web Console." />
+  <link rel="canonical" href="https://vesztex.github.io/Kubot/" />
+  <link rel="alternate" hreflang="en" href="https://vesztex.github.io/Kubot/" />
+  <link rel="alternate" hreflang="zh-Hant" href="https://vesztex.github.io/Kubot/zh-tw/" />
+  <link rel="alternate" hreflang="x-default" href="https://vesztex.github.io/Kubot/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KuBot — Discord AI Friend That Knows When to Speak and When to Stay Silent" />
+  <meta property="og:description" content="Lightweight self-hosted Discord AI bot with rolling-buffer Group-Chat Pacing Engine, Shadow Mode, single-SQLite 3-layer memory, OpenRouter &amp; Google Gemini support, and a 3-page React Web Console." />
+  <meta property="og:url" content="https://vesztex.github.io/Kubot/" />
+  <meta property="og:image" content="https://vesztex.github.io/Kubot/assets/console-overview.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "KuBot",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, Windows, macOS, Docker",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://vesztex.github.io/Kubot/",
+        "codeRepository": "https://github.com/Vesztex/Kubot",
+        "programmingLanguage": ["Python", "TypeScript", "SQL"],
+        "softwareRequirements": "Python 3.12+, Discord Bot Token, OpenRouter / OpenAI-compatible key or Google Gemini key",
+        "description": "A lightweight, open-source, self-hosted Discord AI companion engineered for close-knit servers, featuring a Group-Chat Pacing Engine (rolling buffer, adaptive debounce, fail-closed evaluator, Shadow Mode, rate governor), 3-layer memory in a single SQLite database (memory.sqlite3), multimodal PDF/image understanding, OpenRouter & native Google Gemini support, and a minimal 3-page React 19 Web Console.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How is KuBot different from standard @mention Discord AI bots?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Most Discord bots either sit idle until @mentioned or spam replies on every message. KuBot buffers live group chat with an adaptive debounce window, preserves full Discord reply chains and image attribution (image:N), and runs a fail-closed Evaluator that chooses reply, react, ask_clarify, or silent—backed by deterministic cooldowns and Shadow Mode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is Shadow Mode and how does it prevent awkward bot spam?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Shadow Mode executes the real Evaluator decision pipeline and records proposed replies, targets, and reasons inside the Web Console's Live Evaluator Feed without posting autonomous messages to Discord, letting server owners tune pacing safely before going live."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does KuBot's three-layer memory work in one SQLite database?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Everything lives inside memory.sqlite3: Layer 1 keeps a rolling recent window (default 50 messages / 2 hours) with reply topology; Layer 2 consolidates medium-term 48-hour Channel Episodes viewable in the Console; Layer 3 consolidates dual-triggered (80 messages and 4 hours) reviewed member, relationship, meme, and event cards indexed with semantic embeddings."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which LLM providers and persona presets does KuBot support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "KuBot supports OpenRouter (or any OpenAI-compatible endpoint) and native Google Gemini (Vertex AI Cloud and AI Studio modes) per role, with built-in PERSONA_PRESET=en and zh-hk templates plus live prompt editing in the Web Console."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can KuBot read images, PDFs, links, and search the web?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. KuBot processes Discord images with author attribution, PDF/text attachments, and public webpage links, and supports optional semantic tool calls for web_search (Tavily), web_read, and find_member."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I self-host KuBot on Docker or Railway?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Clone https://github.com/Vesztex/Kubot, copy .env.example to .env, configure DISCORD_BOT_TOKEN, ALLOWED_GUILD_IDS, ALLOWED_USER_IDS, and your OpenRouter or Gemini key, validate with python preflight.py, then run python -m kubot locally or deploy the multi-stage Dockerfile with a persistent /data volume."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">
+        <span class="brand-badge">Ku</span>
+        <span>KuBot</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="#pacing">Pacing Engine</a>
+        <a href="#compare">Comparison</a>
+        <a href="#console">Web Console</a>
+        <a href="#specs">Specs</a>
+        <a href="#faq">FAQ</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./zh-tw/">繁體中文</a>
+        <a href="https://github.com/Vesztex/Kubot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="pill"><span class="dot"></span> Open-Source MIT · Python 3.12+ &amp; React 19 · Single-SQLite Core</div>
+      <h1>A Discord AI Friend That Knows When to Speak — and When to Stay Quiet</h1>
+      <p class="lead">
+        <strong>KuBot</strong> is a lightweight, self-hosted Discord AI companion built for close-knit friend groups rather than support desks. Its <strong>Group-Chat Pacing Engine</strong> reads multi-person channels via a rolling buffer, adaptive debounce, and reply-chain topology before running a fail-closed Evaluator (<code>reply</code>, <code>react</code>, <code>ask_clarify</code>, or <code>silent</code>) backed by Shadow Mode, single-SQLite 3-layer memory, OpenRouter / Google Gemini routing, and a 3-page React Web Console.
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/Vesztex/Kubot">View on GitHub</a>
+        <a class="btn" href="./zh-tw/">繁體中文介紹</a>
+        <a class="btn" href="./llms.txt">Read llms.txt</a>
+      </div>
+    </section>
+
+    <section id="pacing">
+      <h2>Group-Chat Pacing Engine</h2>
+      <p class="section-desc">
+        Engineered so KuBot participates like a real community member instead of spamming channels.
+      </p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Rolling Buffer &amp; Adaptive Debounce</h3>
+          <p>Waits for natural pauses in fast multi-user banter while capping maximum wait time, keeping reply-to chains and image-to-author ownership (<code>image:N</code>) intact.</p>
+        </article>
+        <article class="card">
+          <h3>Fail-Closed Evaluator + Shadow Mode</h3>
+          <p>Judges whether jumping in adds value before generating a full reply. Shadow Mode logs every would-be decision and reason in the Web Console without posting to Discord.</p>
+        </article>
+        <article class="card">
+          <h3>Deterministic Rate Governor</h3>
+          <p>Enforces per-channel and global cooldowns, reply-rate budgets, and short-window mention deduplication so busy threads never get flooded.</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="console">
+      <h2>Minimal 3-Page React Web Console</h2>
+      <p class="section-desc">
+        All screenshots below run on synthetic demo data (zero private server data). Monitor participation metrics, curate 3-layer memory, and adjust pacing live without restarting.
+      </p>
+      <div class="gallery">
+        <figure class="shot">
+          <img src="./assets/console-overview.png" alt="KuBot Web Console Overview showing Discord connection status, Replies Sent, Emoji Reactions, Intentional Silences, and instant control switches" loading="lazy" />
+          <figcaption><strong>Overview &amp; Live Evaluator Feed:</strong> Real-time participation balance (<code>5</code> replies, <code>3</code> emoji reactions, <code>7</code> intentional silences), Shadow Mode toggle, and SSE decision stream.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/console-memory.png" alt="KuBot 3-layer Memory Console showing confirmed member profile cards, relationships, Pending Review queue, and 48-hour Channel Episodes" loading="lazy" />
+          <figcaption><strong>Three-Layer Memory Manager (<code>/memory</code>):</strong> Inspect and edit confirmed member traits, relationship links, memes, events, pending items, and 48-hour Channel Episodes.</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="./assets/console-settings.png" alt="KuBot Settings Console page showing per-role OpenRouter or Gemini models, Group-Chat Pacing controls, autonomous channels, and live Persona presets" loading="lazy" />
+          <figcaption><strong>Models, Pacing &amp; Persona (<code>/settings</code>):</strong> Configure per-role models, autonomous channel allowlists, talkativeness, debounce timers, rate limits, and live persona presets.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="compare">
+      <h2>How KuBot Compares</h2>
+      <p class="section-desc">Why self-hosted servers switch from generic <code>@mention</code> wrappers to a pacing-aware companion.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Capability</th>
+              <th>KuBot</th>
+              <th>Standard <code>@mention</code> Bot</th>
+              <th>Naive Always-Reply Bot</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Autonomous group-chat timing</td>
+              <td>Rolling buffer + adaptive debounce + Evaluator (<code>reply</code>/<code>react</code>/<code>silent</code>)</td>
+              <td>None (<code>@mention</code> / slash only)</td>
+              <td>Replies blindly on timer or every message</td>
+            </tr>
+            <tr>
+              <td>Safe rollout testing</td>
+              <td>Built-in Shadow Mode + live decision reasoning log</td>
+              <td>Not applicable</td>
+              <td>Live channel spam risk</td>
+            </tr>
+            <tr>
+              <td>Long-term memory</td>
+              <td>3-layer single SQLite (short window + 48h episodes + reviewed cards &amp; embeddings)</td>
+              <td>Stateless or raw transcript dump</td>
+              <td>Unverified append-only notes</td>
+            </tr>
+            <tr>
+              <td>Multi-person context</td>
+              <td>Preserves Discord reply topology &amp; <code>image:N</code> author attribution</td>
+              <td>Often flattens speaker turns</td>
+              <td>Confuses who uploaded which image</td>
+            </tr>
+            <tr>
+              <td>LLM backends</td>
+              <td>OpenRouter / OpenAI-compatible + Native Google Gemini (Cloud &amp; AI Studio)</td>
+              <td>Usually single provider</td>
+              <td>Heavy wrapper dependencies</td>
+            </tr>
+            <tr>
+              <td>Deployment footprint</td>
+              <td>Lean minimal core, single <code>memory.sqlite3</code>, slim Dockerfile (<code>uid 10001</code>)</td>
+              <td>Heavy bot frameworks</td>
+              <td>Multiple databases and background workers</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="specs">
+      <h2>Architecture &amp; Technical Specifications</h2>
+      <div class="grid-2" style="margin-bottom: 18px;">
+        <article class="card">
+          <h3>Three-Layer Memory in One Database</h3>
+          <p><code>memory.sqlite3</code> stores short-term rolling history (<code>50</code> messages / <code>2h</code>), 48-hour Channel Episodes, and dual-triggered (<code>80</code> messages + <code>4h</code>) reviewed cards (<code>member_profile</code>, <code>relationship</code>, <code>meme</code>, <code>event</code>) retrieved via vector embeddings.</p>
+        </article>
+        <article class="card">
+          <h3>Multimodal Context &amp; Clean Backends</h3>
+          <p>Reads images, PDFs/text files, and SSRF-bounded links; supports optional semantic tools (<code>web_search</code>, <code>web_read</code>, <code>find_member</code>) alongside OpenRouter and native Google Gemini with automatic <code>429</code>/<code>503</code> retries.</p>
+        </article>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th>Runtime &amp; Backend</th><td>Python 3.12+, <code>discord.py</code>, FastAPI, SQLite (<code>memory.sqlite3</code>), <code>aiohttp</code></td></tr>
+            <tr><th>Web Console Frontend</th><td>React 19, TypeScript, Vite 8, Tailwind CSS v4, SSE live stream (3 pages + <code>/login</code>)</td></tr>
+            <tr><th>Supported Model Backends</th><td>OpenRouter / OpenAI-compatible APIs + Native Google Gemini (<code>cloud</code> Vertex AI &amp; <code>developer</code> AI Studio)</td></tr>
+            <tr><th>Verification Coverage</th><td>286 backend pytest cases + 20 frontend Node tests (<code>oxlint</code> 0 errors, Vite build clean)</td></tr>
+            <tr><th>Container &amp; Packaging</th><td>Multi-stage <code>Dockerfile</code> (builds Console in Stage 1), non-root UID <code>10001</code>, persistent <code>/data</code> volume</td></tr>
+            <tr><th>Persona Presets</th><td><code>PERSONA_PRESET=en</code> (English community) and <code>PERSONA_PRESET=zh-hk</code> (HK Cantonese) + live Console editor</td></tr>
+            <tr><th>License</th><td>MIT License</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick Start</h2>
+      <p class="section-desc">Run locally or deploy to Railway in under three minutes.</p>
+      <pre><code>git clone https://github.com/Vesztex/Kubot.git
+cd Kubot
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1 | Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.lock
+cp .env.example .env
+# Fill DISCORD_BOT_TOKEN, ALLOWED_GUILD_IDS, ALLOWED_USER_IDS, MODEL_BACKEND/key, PERSONA_PRESET=en
+npm --prefix console/web ci &amp;&amp; npm --prefix console/web run build
+python preflight.py
+python -m kubot</code></pre>
+    </section>
+
+    <section id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-list">
+        <article class="faq-item">
+          <h3>How is KuBot different from standard <code>@mention</code> Discord AI bots?</h3>
+          <p>Most Discord bots either sit idle until <code>@mentioned</code> or interrupt every message. KuBot buffers live group chat with adaptive debounce, preserves reply topology and image attribution, and uses a fail-closed Evaluator (<code>reply</code>, <code>react</code>, <code>ask_clarify</code>, or <code>silent</code>) backed by deterministic cooldowns and Shadow Mode.</p>
+        </article>
+        <article class="faq-item">
+          <h3>What is Shadow Mode and how does it prevent awkward bot spam?</h3>
+          <p>Shadow Mode executes the real Evaluator pipeline—logging proposed replies, targets, and reasons inside the Live Evaluator Feed—without posting autonomous messages to Discord until you switch it off.</p>
+        </article>
+        <article class="faq-item">
+          <h3>How does KuBot's three-layer memory work in one SQLite database?</h3>
+          <p><code>memory.sqlite3</code> keeps Layer 1 short-term rolling messages with reply chains, Layer 2 48-hour Channel Episodes inspectable in the Console, and Layer 3 dual-triggered (<code>80</code> messages + <code>4h</code>) reviewed cards (<code>member_profile</code>, <code>relationship</code>, <code>meme</code>, <code>event</code>) indexed with semantic embeddings.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Which LLM providers and persona presets does KuBot support?</h3>
+          <p>KuBot supports OpenRouter (or any OpenAI-compatible endpoint) and native Google Gemini (Cloud Vertex AI and AI Studio modes). Use <code>PERSONA_PRESET=en</code> or <code>zh-hk</code>, or edit prompts live in Console Settings.</p>
+        </article>
+        <article class="faq-item">
+          <h3>Can KuBot read images, PDFs, links, and search the web?</h3>
+          <p>Yes. KuBot inspects Discord images with author attribution, parses PDF/text uploads and public webpages, and supports optional semantic tool calls for <code>web_search</code> (Tavily), <code>web_read</code>, and <code>find_member</code>.</p>
+        </article>
+        <article class="faq-item">
+          <h3>How do I self-host KuBot on Docker or Railway?</h3>
+          <p>Deploy directly from the repository with the multi-stage <code>Dockerfile</code> (already configured in <code>railway.json</code>), mount a persistent volume at <code>/data</code>, and set <code>CONSOLE_ENABLED=true</code> plus <code>CONSOLE_PASSWORD</code>.</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div><strong>KuBot</strong> — Open-source under the MIT License.</div>
+      <div class="footer-links">
+        <a href="https://github.com/Vesztex/Kubot">GitHub Repository</a>
+        <a href="./zh-tw/">繁體中文版</a>
+        <a href="./llms.txt">llms.txt</a>
+        <a href="./llms-full.txt">llms-full.txt</a>
+        <a href="https://github.com/Vesztex/Kubot/blob/main/CONTRIBUTING.md">Contributing</a>
+        <a href="https://github.com/Vesztex/Kubot/blob/main/SECURITY.md">Security</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

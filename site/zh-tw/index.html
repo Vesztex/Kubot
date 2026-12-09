@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KuBot — 極簡可自架 Discord AI 群友（群聊節奏引擎＋單一 SQLite 三層記憶＋Web 控制台）</title>
+  <meta name="description" content="KuBot 是專為熟人 Discord 小群設計的極簡開源 AI 群友，具備 Rolling Buffer 群聊節奏引擎與 Shadow Mode、單一 SQLite 三層記憶與向量檢索、OpenRouter 與 Google Gemini 雙後端及 3 頁 React Web Console。" />
+  <link rel="canonical" href="https://vesztex.github.io/Kubot/zh-tw/" />
+  <link rel="alternate" hreflang="en" href="https://vesztex.github.io/Kubot/" />
+  <link rel="alternate" hreflang="zh-Hant" href="https://vesztex.github.io/Kubot/zh-tw/" />
+  <link rel="alternate" hreflang="x-default" href="https://vesztex.github.io/Kubot/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="KuBot — 懂插話亦懂沉默的極簡開源 Discord AI 群友" />
+  <meta property="og:description" content="內建群聊節奏評估器、Shadow Mode 安全預演、單一 SQLite 三層記憶、OpenRouter / Google Gemini 與 3 頁 React Web Console。" />
+  <meta property="og:url" content="https://vesztex.github.io/Kubot/zh-tw/" />
+  <meta property="og:image" content="https://vesztex.github.io/Kubot/assets/console-overview.png" />
+  <link rel="stylesheet" href="../styles.css" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "name": "KuBot",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux, Windows, macOS, Docker",
+        "license": "https://opensource.org/licenses/MIT",
+        "url": "https://vesztex.github.io/Kubot/zh-tw/",
+        "codeRepository": "https://github.com/Vesztex/Kubot",
+        "programmingLanguage": ["Python", "TypeScript", "SQL"],
+        "description": "專為熟人 Discord 小群設計的極簡開源 AI 群友，具備群聊節奏引擎（Rolling Buffer、自適應 Debounce、Fail-Closed Evaluator、Shadow Mode）、單一 SQLite（memory.sqlite3）三層記憶架構、圖片與 PDF 解析、OpenRouter 與原生 Google Gemini 雙後端及 3 頁 React 19 Web Console。",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "KuBot 跟一般要 @mention 才回話的 Discord AI Bot 有什麼不同？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "一般 Bot 要被點名才回答，或者每句都插話洗版。KuBot 會透過 Rolling Buffer 與自適應 Debounce 等對話停頓，完整保留 Reply 引用鏈與圖片歸因，交由 Fail-Closed Evaluator 決定 reply、react、ask_clarify 或保持 silent，並支援 Shadow Mode 預演與速率護欄。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Shadow Mode（模擬模式）如何避免 Bot 在群裡亂插話？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "開啟 Shadow Mode 後，Evaluator 會如常評估對話並將原本打算怎麼回與理由記錄在 Web Console 即時動態串流，但不會實際發送自主訊息到 Discord。你可以先觀察幾日決策準確度，再放心切回正式模式。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "單一 memory.sqlite3 怎樣做到三層記憶架構？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "所有資料統一存在單一 memory.sqlite3：第一層保存最近對話窗口（預設 50 條 / 2 小時）與 Reply 拓撲；第二層整理 48 小時頻道中期摘要（Channel Episodes），可在 Console 檢視與刪除；第三層採量＋時間雙觸發（80 條＋4 小時）將成員、關係、Meme 與事件存成結構化卡片並配合向量檢索。"
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "支援哪些模型供應商與自訂人設？",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "原生支援 OpenRouter（或任何 OpenAI 相容端點）與 Google Gemini 原生 Cloud／AI Studio 雙模式，可依角色分開選模型。內建 zh-hk 香港廣東話與 en 英文社群範本（PERSONA_PRESET），亦可於 Web Console 即時修改。"
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./">
+        <span class="brand-badge">Ku</span>
+        <span>KuBot</span>
+      </a>
+      <nav class="nav-links" aria-label="主要導覽">
+        <a href="#pacing">群聊節奏引擎</a>
+        <a href="#compare">方案比較</a>
+        <a href="#console">控制台展示</a>
+        <a href="#specs">技術規格</a>
+        <a href="#faq">常見問題</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../">English</a>
+        <a href="https://github.com/Vesztex/Kubot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="pill"><span class="dot"></span> MIT 開源專案 · Python 3.12+ &amp; React 19 · 單一 SQLite 極簡核心</div>
+      <h1>懂何時插話、亦懂何時保持沉默的 Discord AI 群友</h1>
+      <p class="lead">
+        <strong>KuBot</strong> 是專為熟人 Discord 小群設計的極簡開源 AI 伴侶，只需單一 SQLite 檔案（<code>memory.sqlite3</code>）即可運行。核心<strong>群聊節奏引擎（Group-Chat Pacing Engine）</strong>透過 Rolling Buffer、自適應 Debounce、Reply 拓撲與 Fail-Closed Evaluator（決定 <code>reply</code>、<code>react</code>、<code>ask_clarify</code> 或 <code>silent</code>），搭配 Shadow Mode 安全預演、三層記憶、OpenRouter / Google Gemini 雙後端及 3 頁 React 即時控制台，自然融入群組日常。
+      </p>
+      <div class="cta-row">
+        <a class="btn primary" href="https://github.com/Vesztex/Kubot">前往 GitHub 專案</a>
+        <a class="btn" href="../">English Page</a>
+        <a class="btn" href="../llms.txt">查看 llms.txt</a>
+      </div>
+    </section>
+
+    <section id="pacing">
+      <h2>群聊節奏引擎（Group-Chat Pacing Engine）</h2>
+      <p class="section-desc">
+        不搶話、不拆散多人交錯語境，也提供 Shadow Mode 模擬預演讓群主放心開啟自主發言。
+      </p>
+      <div class="grid-3">
+        <article class="card">
+          <h3>Rolling Buffer ＋ 自適應 Debounce</h3>
+          <p>等群聊自然停頓或到達等待上限才評估，同時保留 Discord Reply 引用關係與「哪張 <code>image:N</code> 屬於哪位群友」的歸因。</p>
+        </article>
+        <article class="card">
+          <h3>Fail-Closed Evaluator ＋ Shadow Mode</h3>
+          <p>插話前先判斷是否有梗、時機是否合適；開啟 Shadow Mode 後只在 Console 記下原本會講的話與原因，零洗版風險。</p>
+        </article>
+        <article class="card">
+          <h3>頻率護欄與防洗版</h3>
+          <p>提供頻道與全域冷卻限制、每輪回覆配額及短時間重複提及去重，避免高流量頻道被洗版。</p>
+        </article>
+      </div>
+    </section>
+
+    <section id="console">
+      <h2>極簡 3 頁 React Web Console</h2>
+      <p class="section-desc">
+        以下 3 張截圖皆以純合成假資料跑在真實 Console 上（無任何真實群組紀錄），可隨時在瀏覽器調整開關、三層記憶庫與模型人設。
+      </p>
+      <div class="gallery">
+        <figure class="shot">
+          <img src="../assets/console-overview.png" alt="KuBot Web Console 總覽畫面：顯示 Discord 連線狀態、發言／表情反應／保持靜默統計與即時開關" loading="lazy" />
+          <figcaption><strong>監看總覽（<code>/</code>）：</strong>一眼掌握文字發言、Emoji 反應與刻意保持靜默的比例、Gateway 延遲與即時 Shadow Mode 開關。</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/console-memory.png" alt="KuBot 記憶庫管理畫面：展示成員卡片、關係連結、待確認佇列與 48 小時頻道摘要分頁" loading="lazy" />
+          <figcaption><strong>三層記憶庫（<code>/memory</code>）：</strong>可直接檢視、搜尋與編修成員特徵、關係、Meme、事件卡片與 48 小時頻道摘要。</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/console-settings.png" alt="KuBot 設定控制台：展示分角色模型、群聊節奏控制、自主頻道與人設預設切換" loading="lazy" />
+          <figcaption><strong>模型、節奏與人設（<code>/settings</code>）：</strong>設定分角色模型、自主頻道清單、開口傾向、Debounce 秒數、冷卻限制與即時人設文字。</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="compare">
+      <h2>與常見 Discord AI Bot 的差別</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>功能面向</th>
+              <th>KuBot</th>
+              <th>傳統 <code>@mention</code> Bot</th>
+              <th>每句都回的聊天 Bot</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>群聊插話節奏</td>
+              <td>Rolling Buffer ＋ Debounce ＋ Evaluator（決定說話／按表情／靜默）</td>
+              <td>無自主參與，必須 <code>@mention</code></td>
+              <td>定時或逐句搶話，極易冷場／洗版</td>
+            </tr>
+            <tr>
+              <td>上線前安全預演</td>
+              <td>內建 Shadow Mode 與即時評估理由串流</td>
+              <td>不適用</td>
+              <td>只能直接發到頻道試錯</td>
+            </tr>
+            <tr>
+              <td>長期記憶</td>
+              <td>單一 <code>memory.sqlite3</code> 三層架構（滑動窗口＋48h 摘要＋卡片與向量檢索）</td>
+              <td>無狀態或硬塞原始對話</td>
+              <td>缺乏整理與人工覆核介面</td>
+            </tr>
+            <tr>
+              <td>模型後端</td>
+              <td>OpenRouter（OpenAI 相容）＋ 原生 Google Gemini（Cloud &amp; AI Studio）</td>
+              <td>多半綁死單一供應商</td>
+              <td>相依龐雜</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="specs">
+      <h2>技術規格總覽</h2>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><th>後端核心</th><td>Python 3.12+、<code>discord.py</code>、FastAPI、單一 SQLite（<code>memory.sqlite3</code>）、<code>aiohttp</code></td></tr>
+            <tr><th>Console 前端</th><td>React 19、TypeScript、Vite 8、Tailwind CSS v4、SSE 即時串流（3 頁 ＋ <code>/login</code>）</td></tr>
+            <tr><th>支援模型供應商</th><td>OpenRouter / OpenAI 相容端點 ＋ 原生 Google Gemini（Cloud Vertex AI 與 AI Studio）</td></tr>
+            <tr><th>測試驗證規模</th><td>286 個後端 pytest 測試 ＋ 20 個前端 Node 測試（全部通過）</td></tr>
+            <tr><th>部署包裝</th><td>多階段 <code>Dockerfile</code>、非 root UID <code>10001</code>、持久化掛載 <code>/data</code>、支援 Railway</td></tr>
+            <tr><th>開源授權</th><td>MIT License</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>快速啟動</h2>
+      <pre><code>git clone https://github.com/Vesztex/Kubot.git
+cd Kubot
+python -m venv .venv
+# Windows: .\.venv\Scripts\Activate.ps1 | Linux/macOS: source .venv/bin/activate
+pip install -r requirements-dev.lock
+cp .env.example .env
+# 填入 DISCORD_BOT_TOKEN、ALLOWED_GUILD_IDS、ALLOWED_USER_IDS 與模型金鑰
+npm --prefix console/web ci &amp;&amp; npm --prefix console/web run build
+python preflight.py
+python -m kubot</code></pre>
+    </section>
+
+    <section id="faq">
+      <h2>常見問題（FAQ）</h2>
+      <div class="faq-list">
+        <article class="faq-item">
+          <h3>KuBot 跟一般要 <code>@mention</code> 才回話的 Discord AI Bot 有什麼不同？</h3>
+          <p>KuBot 不只在被 tag 時才出現，也不會無腦洗版。它會累積頻道即時對話等自然停頓，保留回覆引用鏈與圖片歸因，並先由 Fail-Closed Evaluator 決定 <code>reply</code>、<code>react</code>、<code>ask_clarify</code> 或 <code>silent</code>。</p>
+        </article>
+        <article class="faq-item">
+          <h3>Shadow Mode 如何避免 Bot 在群裡亂講話？</h3>
+          <p>開啟 Shadow Mode 後，系統會照常跑完整評估流程，但只把草稿與判斷理由寫入 Console 即時動態串流供你檢查，完全不會發送自主訊息到 Discord。</p>
+        </article>
+        <article class="faq-item">
+          <h3>單一 <code>memory.sqlite3</code> 的三層記憶各自負責什麼？</h3>
+          <p>第一層保留最近對話上下文（預設 50 條 / 2 小時）；第二層定期整理過去 48 小時的頻道中期摘要，可在 Console 檢視或刪除；第三層以量＋時間雙觸發（80 條＋4 小時）將成員、關係、Meme 與事件存成結構化卡片並做向量檢索。</p>
+        </article>
+        <article class="faq-item">
+          <h3>支援哪些模型供應商並可以切換中英文人設嗎？</h3>
+          <p>原生支援 OpenRouter（及 OpenAI 相容端點）與 Google Gemini 雙模式；人設支援 <code>PERSONA_PRESET=zh-hk</code>（香港廣東話）與 <code>PERSONA_PRESET=en</code>（英文社群），也能在 Console 隨時調整無需重啟。</p>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div><strong>KuBot</strong> — 採用 MIT License 開源釋出。</div>
+      <div class="footer-links">
+        <a href="https://github.com/Vesztex/Kubot">GitHub 專案頁面</a>
+        <a href="../">English Version</a>
+        <a href="../llms.txt">llms.txt</a>
+        <a href="../llms-full.txt">llms-full.txt</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

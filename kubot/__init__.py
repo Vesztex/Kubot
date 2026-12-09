@@ -1,0 +1,1 @@
+"""KuBot shared application core."""

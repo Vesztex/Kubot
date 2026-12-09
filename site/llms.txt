@@ -1,0 +1,17 @@
+# KuBot
+
+> A lightweight, self-hosted Discord AI companion engineered for close-knit servers — featuring a rolling-buffer Group-Chat Pacing Engine (reply / react / ask_clarify / silent), Shadow Mode, 3-layer memory in a single SQLite database (`memory.sqlite3`), multimodal image/PDF understanding, OpenRouter + Google Gemini backends, and a minimal 3-page React 19 Web Console.
+
+## Live Overview & Documentation Pages
+- [KuBot Overview (English)](https://vesztex.github.io/Kubot/): Product overview, Group-Chat Pacing Engine, comparison matrix, technical specs, Quick Start, and FAQ.
+- [KuBot Overview (繁體中文)](https://vesztex.github.io/Kubot/zh-tw/): Traditional Chinese overview, screenshots, comparison table, and FAQ.
+- [Complete Single-File Documentation](https://vesztex.github.io/Kubot/llms-full.txt): Full technical reference formatted for LLM context windows.
+
+## GitHub Repository Documentation
+- [English README](https://github.com/Vesztex/Kubot/blob/main/README.md): Architecture, installation, Discord setup, Docker/Railway deployment, and FAQ.
+- [繁體中文 README](https://github.com/Vesztex/Kubot/blob/main/README.zh-TW.md): Complete Traditional Chinese README.
+- [Google Gemini Integration](https://github.com/Vesztex/Kubot/blob/main/docs/gemini-integration.md): Vertex AI Cloud & AI Studio dual-mode configuration.
+
+## Governance
+- [Contributing Guide](https://github.com/Vesztex/Kubot/blob/main/CONTRIBUTING.md): Test, lint, and build verification steps.
+- [Security Policy](https://github.com/Vesztex/Kubot/blob/main/SECURITY.md): Allowlist boundaries and vulnerability reporting.

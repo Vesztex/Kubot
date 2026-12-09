@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://vesztex.github.io/Kubot/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://vesztex.github.io/Kubot/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://vesztex.github.io/Kubot/zh-tw/" />
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://vesztex.github.io/Kubot/zh-tw/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://vesztex.github.io/Kubot/" />
+    <xhtml:link rel="alternate" hreflang="zh-Hant" href="https://vesztex.github.io/Kubot/zh-tw/" />
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://vesztex.github.io/Kubot/llms.txt</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+  <url>
+    <loc>https://vesztex.github.io/Kubot/llms-full.txt</loc>
+    <lastmod>2026-12-09</lastmod>
+  </url>
+</urlset>

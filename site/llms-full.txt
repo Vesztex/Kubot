@@ -1,0 +1,49 @@
+# KuBot — Full Technical Reference for LLMs & AI Search
+
+> KuBot (`https://github.com/Vesztex/Kubot`) is an MIT-licensed, lightweight, self-hosted Discord AI companion built with Python 3.12+, `discord.py`, FastAPI, a single SQLite database (`memory.sqlite3`), and a minimal 3-page React 19 + TypeScript Web Console. It participates naturally in close-knit Discord servers instead of acting like a scripted support bot.
+
+## 1. Core Architecture: Group-Chat Pacing Engine
+
+Unlike standard `@mention`-only bots or noisy bots that reply to every message, KuBot models human group-chat pacing:
+- **Rolling Buffer + Adaptive Debounce**: Messages in allowed channels enter a rolling buffer (`evaluator/buffer.py`) and wait for natural conversational pauses (`EVALUATOR_DEBOUNCE_SECONDS=5`, engaged `2s`, max wait `15s`).
+- **Reply Topology & Image Attribution**: Preserves Discord `reply_to` chains and tags images as `image:N` with explicit author metadata (`kubot/discord_content.py`) so multi-user threads stay attributed accurately.
+- **Fail-Closed Evaluator**: Chooses `reply`, `react`, `ask_clarify`, or `silent` along with a concise reason and confidence (`evaluator/evaluate.py`). Upstream timeouts or invalid outputs fail closed to `silent`.
+- **Shadow Mode**: Evaluates and records every would-be decision and reason inside the Web Console without posting autonomous messages to Discord.
+- **Rate Governor & Mention Anti-Spam**: Per-channel/global cooldowns (`persona/governor.py`) and short-window duplicate mention filtering (`evaluator/direct_limit.py`).
+
+## 2. Three-Layer Memory Architecture (`memory.sqlite3`)
+
+All state lives inside a single SQLite database (`memory/store.py`):
+- **Layer 1 — Short-Term Context Window**: Recent messages (default `50` messages / `2` hours) serialized cleanly with reply links.
+- **Layer 2 — Medium-Term Channel Episodes**: 48-hour episodic channel summaries (`channel_episodes`), inspectable and deletable from the Web Console `/memory` page.
+- **Layer 3 — Long-Term Reviewed Cards + Embeddings**: Dual-triggered (`>= 80` new messages and `>= 4` hours since previous run, or manual trigger) consolidation (`kubot/consolidation.py`) producing reviewed `member_profile`, `relationship`, `meme`, and `event` cards indexed with semantic embeddings.
+
+## 3. Multimodal Reading & Lightweight Semantic Tools
+
+- Reads images, PDFs/text attachments (`kubot/document_extract.py`, `kubot/document_working_set.py`), custom server emojis, stickers, and SSRF-bounded public web links (`kubot/link_unfurl.py`).
+- Optional modular tools (`tools/registry.py`): `web_search` (Tavily), `web_read`, and `find_member`.
+
+## 4. Two Clean Model Backends
+
+- **OpenRouter / OpenAI-compatible**: Configure `OPENROUTER_API_KEY` or `OPENAI_API_KEY` (+ optional `OPENAI_BASE_URL`) per role (`MAIN_MODEL`, `EVALUATOR_MODEL`, `CONSOLIDATION_MODEL`, `EMBEDDING_MODEL`).
+- **Native Google Gemini**: Both Vertex AI Cloud (`gemini::cloud/...`) and AI Studio (`gemini::developer/...`) modes (`kubot/gemini.py`) via `GEMINI_API_KEY`, with transient HTTP `429`/`503` retries (`kubot/llm.py`).
+
+## 5. Minimal 3-Page React 19 Web Console & Persona Presets
+
+- **Pages**: `/` (Overview + KPI cards + toggles + SSE Live Evaluator Feed), `/memory` (Members, Relationships, Memes, Events, Pending Review, 48h Channel Episodes), `/settings` (Models, Pacing, Persona & Prompts, Tools & Context), plus `/login`.
+- **Persona Presets**: `PERSONA_PRESET=en` (English community friend) and `PERSONA_PRESET=zh-hk` (Hong Kong Cantonese) with live editing in `/settings`.
+
+## 6. Quick Start & Deployment
+
+```bash
+git clone https://github.com/Vesztex/Kubot.git
+cd Kubot
+python -m venv .venv
+pip install -r requirements-dev.lock
+cp .env.example .env
+npm --prefix console/web ci && npm --prefix console/web run build
+python preflight.py
+python -m kubot
+```
+
+Container deployments use the multi-stage `Dockerfile` (compiles `console/web` in Stage 1, runs `python -m kubot` as non-root UID `10001` with `/data` volume mounted) and `railway.json`.
